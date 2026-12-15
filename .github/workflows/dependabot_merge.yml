@@ -56,6 +56,30 @@ jobs:
 
           # `Workers Builds: telemetry-collector` is a required check on
           # development, so --required covers the deploy without naming it here.
+          #
+          # This job starts seconds after Dependabot pushes, usually before
+          # Cloudflare has reported that check. --watch exits 1 with "no required
+          # checks reported" when there is nothing to watch yet, and the pull
+          # request then stays open. So wait for the check to appear first. gh
+          # exits non-zero while none is reported, so count the checks instead of
+          # reading the exit code.
+          echo "Waiting for the required checks to be reported..."
+          reported=false
+          for _ in $(seq 1 60); do
+            count=$(gh pr checks "$PR_URL" --required --json name --jq length 2>/dev/null || true)
+            if [ "${count:-0}" -gt 0 ]; then
+              reported=true
+              break
+            fi
+            sleep 10
+          done
+
+          if [ "$reported" != true ]; then
+            echo "No required check was reported within 10 minutes, leaving this pull request open."
+            gh pr checks "$PR_URL" --required || true
+            exit 1
+          fi
+
           echo "Waiting for required checks to complete successfully..."
           gh pr checks "$PR_URL" --required --watch
 
