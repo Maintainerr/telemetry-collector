@@ -23,7 +23,7 @@ jobs:
     # `gh pr checks --watch` blocks until every required check settles. Cap it so
     # a check that never reports cannot hold a runner for the 6 hour default.
     timeout-minutes: 30
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Create GitHub App token
         id: app-token
